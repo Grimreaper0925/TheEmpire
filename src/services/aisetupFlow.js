@@ -24,8 +24,7 @@ export async function ask(interaction, message) {
 
 function extrasList(template) {
   const extras = [];
-  if (template.gated !== false) extras.push('rules', 'welcome message', 'verify button');
-  else extras.push('rules', 'welcome message');
+  extras.push('rules', 'welcome message');
   extras.push('FAQ');
   if (template.tickets) extras.push('ticket panel');
   if (template.selfRoles) extras.push('roles panel (ping roles and name colors)');
@@ -46,14 +45,12 @@ export async function runBuildFlow(interaction, template, style) {
   if (guild.channels.cache.size + totals.channels + totals.categories + 2 > 480) return interaction.editReply('This server is too close to Discord\'s 500 channel limit to add this layout.');
   if (guild.roles.cache.size + totals.roles + 14 > 245) return interaction.editReply('This server is too close to Discord\'s role limit to add this layout.');
 
-  const gated = template.gated !== false;
   const isCustom = template.label === 'Custom layout';
   const preview =
     `**${template.label}** - ${template.blurb}\n` +
     `${totals.roles} roles, ${totals.categories} categories, ${totals.channels} channels. Anything with a matching name that already exists is reused, never duplicated.\n\n` +
     previewText(template, style) +
-    (isCustom ? '' : `\n\n**I will also post:** ${extrasList(template).join(', ')} (only in channels I create now).`) +
-    (gated ? '\n\n**Heads up:** most channels are hidden until a member has the **Verified** role. Existing members will not see them until you give them that role (or they press Verify).' : '');
+    (isCustom ? '' : `\n\n**I will also post:** ${extrasList(template).join(', ')} (only in channels I create now).`);
 
   if (preview.length > 1950) return interaction.editReply('That layout is too long to preview. Try fewer channels.');
 
@@ -73,8 +70,6 @@ export async function runBuildFlow(interaction, template, style) {
     if (!isCustom) {
       await interaction.editReply({ content: 'Posting rules, panels and welcome messages...' }).catch(() => {});
       posted = await postStarterMessages(guild, template, built);
-    } else if (built.verifiedRole) {
-      posted = [];
     }
 
     const { created, reused } = built;
@@ -86,10 +81,6 @@ export async function runBuildFlow(interaction, template, style) {
 
     lines.push('', '**Next steps**');
     let n = 1;
-    if (gated) {
-      if (posted.includes('verify button')) lines.push(`${n++}. Verification is already wired up. Give **Verified** to your current members so they keep access.`);
-      else lines.push(`${n++}. Run \`/verifysetup role:Verified verify_channel:#verify\`, and give **Verified** to your current members.`);
-    }
     lines.push(`${n++}. Give yourself and your team the **Staff** role.`);
     if (template.tickets && posted.includes('ticket panel')) lines.push(`${n++}. Tickets are live. Tune them with \`/ticket settings\`, and add topics with \`/ticket type-add\`.`);
     lines.push(`${n++}. Edit any posted message with \`/say\`, or change its look with \`/embed\`. Changed your mind? \`/aisetup undo\` removes only what was just built.`);

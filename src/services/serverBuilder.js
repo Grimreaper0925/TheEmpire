@@ -44,10 +44,6 @@ function categoryName(category, style) {
 function overwritesFor(channel, ctx) {
   const voice = channel.type === 'voice';
   let access = channel.access || 'public';
-  if (!ctx.gated) {
-    if (access === 'verified') access = 'public';
-    if (access === 'readonly-verified') access = 'readonly-public';
-  }
 
   const view = voice ? [P.ViewChannel, P.Connect, P.Speak] : [P.ViewChannel, P.SendMessages, P.ReadMessageHistory];
   const bot = { id: ctx.botId, allow: voice ? [P.ViewChannel, P.Connect, P.ManageChannels] : [P.ViewChannel, P.SendMessages, P.ManageChannels] };
@@ -58,14 +54,6 @@ function overwritesFor(channel, ctx) {
   if (access === 'readonly-public') {
     list.push({ id: ctx.everyoneId, allow: [P.ViewChannel, P.ReadMessageHistory], deny: [P.SendMessages, P.AddReactions] });
     list.push({ id: ctx.staffId, allow: [P.SendMessages] });
-  } else if (access === 'verified') {
-    list.push({ id: ctx.everyoneId, deny: [P.ViewChannel] });
-    list.push({ id: ctx.verifiedId, allow: view });
-    list.push({ id: ctx.staffId, allow: view });
-  } else if (access === 'readonly-verified') {
-    list.push({ id: ctx.everyoneId, deny: [P.ViewChannel] });
-    list.push({ id: ctx.verifiedId, allow: [P.ViewChannel, P.ReadMessageHistory], deny: [P.SendMessages, P.AddReactions] });
-    list.push({ id: ctx.staffId, allow: view });
   } else if (access === 'staff') {
     list.push({ id: ctx.everyoneId, deny: [P.ViewChannel] });
     list.push({ id: ctx.staffId, allow: view });
@@ -113,8 +101,6 @@ export async function buildServer(guild, templateOrKey, { style = 'emoji', onPro
       created.roles.push(role.id);
     }
     ids.staffId = roleByKey.staff.id;
-    ids.verifiedId = roleByKey.verified?.id || null;
-    ids.gated = template.gated !== false && Boolean(ids.verifiedId);
 
     // Categories and channels
     let done = 0;
@@ -175,7 +161,7 @@ export async function buildServer(guild, templateOrKey, { style = 'emoji', onPro
       }
     }
     const createdIds = new Set([...created.channels, ...created.categories]);
-    return { created, reused, createdIds, channelsByName, roles: roleByKey, ticketCategory, verifiedRole: roleByKey.verified || null };
+    return { created, reused, createdIds, channelsByName, roles: roleByKey, ticketCategory };
   } finally {
     // Save what was made even if the build stops partway, so /aisetup undo can still clean it up.
     const previous = await getLastBuild(guild.id);

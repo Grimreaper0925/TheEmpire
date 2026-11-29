@@ -1,17 +1,12 @@
 import {
-  ActionRowBuilder,
-  ButtonBuilder,
-  ButtonStyle,
   ContainerBuilder,
   MessageFlags,
   SeparatorBuilder,
   SeparatorSpacingSize,
   TextDisplayBuilder,
 } from 'discord.js';
-import { createEmbed } from '../utils/embeds.js';
 import { logger } from '../utils/logger.js';
 import { describePromo, getStoreConfig, promoIsActive } from './storeService.js';
-import { getVerifyConfig, saveVerifyConfig } from './verificationService.js';
 import { getTicketConfig, saveTicketConfig } from './ticketSystem.js';
 import { buildPanel } from './ticketFlows.js';
 import { ensureSelfRoles, postSelfRolePanel } from './selfRoles.js';
@@ -55,9 +50,7 @@ export async function postStarterMessages(guild, template, built) {
   };
 
   const store = await getStoreConfig(guild.id);
-  const verifyChannel = fresh('verify');
   const welcome = fresh('welcome');
-  const verified = built.roles.verified;
 
   const rules = fresh('rules');
   if (rules) await attempt('rules', () => rules.send(card(0xed4245, `# 📜 Server rules\n${DEFAULT_RULES}`, '-# Breaking the rules can lead to a timeout, kick or ban. Staff decisions are final in chat; to appeal, open a ticket.')));
@@ -71,28 +64,11 @@ export async function postStarterMessages(guild, template, built) {
           [
             '**Get started**',
             rules ? `1. Read ${rules}` : '1. Read the rules',
-            verifyChannel ? `2. Verify in ${verifyChannel} to unlock the server` : '2. Say hi in the chat',
-            built.channelsByName.get('getroles') ? `3. Pick your roles in ${built.channelsByName.get('getroles')}` : '3. Say hi in the chat',
+            built.channelsByName.get('getroles') ? `2. Pick your roles in ${built.channelsByName.get('getroles')}` : '2. Say hi in the chat',
           ].join('\n')
         )
       )
     );
-  }
-
-  if (verifyChannel && verified) {
-    await attempt('verify button', async () => {
-      const embed = createEmbed({
-        title: 'Verify you are human',
-        description: 'Welcome! Press **Verify**, answer one quick question, and you get full access to the server.\n\nThis keeps bots and spam accounts out.',
-      });
-      const row = new ActionRowBuilder().addComponents(new ButtonBuilder().setCustomId('verify_btn:start').setLabel('Verify').setStyle(ButtonStyle.Success));
-      await verifyChannel.send({ embeds: [embed], components: [row] });
-      const config = await getVerifyConfig(guild.id);
-      config.roleId = verified.id;
-      config.verifyChannelId = verifyChannel.id;
-      if (welcome) config.welcomeChannelId = welcome.id;
-      await saveVerifyConfig(guild.id, config);
-    });
   }
 
   const faq = fresh('faq');
@@ -102,7 +78,7 @@ export async function postStarterMessages(guild, template, built) {
         card(
           0x3498db,
           '# ❓ Frequently asked questions',
-          '**How do I get access?**\nPress **Verify** in the verify channel. It takes a few seconds.',
+          '**How do I get started?**\nRead the rules, say hi in the chat, and pick your roles if there is a roles channel.',
           `**Where do I get help?**\n${built.channelsByName.get('support') ? `Open a private ticket in ${built.channelsByName.get('support')}.` : 'Ask a staff member.'}`,
           template.store ? `**Where is the store?**\n${store.url}${promoIsActive(store) ? `\nCurrent deal: ${describePromo(store)}.` : ''}` : '**Can I change my name color or pings?**\nYes, use the roles panel.',
           '-# Staff can edit this message with /say or /embed any time.'

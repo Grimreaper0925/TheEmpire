@@ -9,7 +9,6 @@
 // Flags after "|": read (members can read but not talk), staff, voice, public, news.
 
 const STAFF_ROLE = { key: 'staff', name: 'Staff', color: 0xe74c3c, hoist: true, staff: true };
-const VERIFIED_ROLE = { key: 'verified', name: 'Verified', color: 0x2ecc71, hoist: false };
 const CATEGORY_EMOJI = ['📌', '💬', '🎮', '🛒', '🎫', '📚', '🎵', '🔊'];
 
 export const MAX_CUSTOM_CATEGORIES = 10;
@@ -35,9 +34,9 @@ export function parseLayout(input) {
       if (!name) continue;
       const flags = flagParts.join(' ').toLowerCase().split(/[\s,]+/).filter(Boolean);
 
-      let access = 'verified';
+      let access = 'public';
       if (flags.includes('public')) access = 'public';
-      if (flags.includes('read') || flags.includes('readonly')) access = flags.includes('public') ? 'readonly-public' : 'readonly-verified';
+      if (flags.includes('read') || flags.includes('readonly')) access = flags.includes('public') ? 'readonly-public' : 'readonly-public';
       if (flags.includes('staff')) access = 'staff';
 
       const isVoice = flags.includes('voice');
@@ -46,7 +45,7 @@ export function parseLayout(input) {
         name,
         emoji: isVoice ? '🔊' : isNews ? '📢' : '💬',
         type: isVoice ? 'voice' : isNews ? 'announcement' : 'text',
-        access: isVoice && access.startsWith('readonly') ? 'verified' : access,
+        access: isVoice && access.startsWith('readonly') ? 'public' : access,
         topic: '',
       });
       channelCount++;
@@ -69,7 +68,7 @@ export function parseLayout(input) {
     template: {
       label: 'Custom layout',
       blurb: 'Built from the text you typed.',
-      roles: [STAFF_ROLE, VERIFIED_ROLE],
+      roles: [STAFF_ROLE],
       categories: usable,
     },
   };

@@ -1,4 +1,4 @@
-import { Events, PermissionFlagsBits } from 'discord.js';
+import { Events } from 'discord.js';
 import { logger } from '../utils/logger.js';
 import { parsePrefixCommand } from '../utils/prefixParser.js';
 import { supportsPrefixExecution, executePrefixCommand, resolvePrefixAccessKey } from '../utils/messageAdapter.js';
@@ -10,11 +10,8 @@ import { enforceAbuseProtection, formatCooldownDuration } from '../utils/abusePr
 import { createEmbed } from '../utils/embeds.js';
 import { isCommandEnabled } from '../services/commandAccessService.js';
 
-import { getVerifyConfig } from '../services/verificationService.js';
-import { logModerationAction } from '../utils/moderation.js';
 import { isTicketChannel, noteTicketMessage } from '../services/ticketSystem.js';
 import { handleAutomod } from '../services/automodService.js';
-import { describeUser } from '../utils/modActions.js';
 
 
 export default {
@@ -33,63 +30,12 @@ export default {
         return;
       }
 
-      const blocked = await handleLinkGuard(message);
-      if (blocked) {
-        return;
-      }
-
       await handlePrefixCommand(message, client);
     } catch (error) {
       logger.error('Error in messageCreate event:', error);
     }
   }
 };
-
-const LINK_PATTERN = /(https?:\/\/|www\.|discord\.gg\/|discord(app)?\.com\/invite)/i;
-
-// Unverified members can't post links or invites (stops most scam and ad bots).
-async function handleLinkGuard(message) {
-  try {
-    if (!message.member || !LINK_PATTERN.test(message.content)) return false;
-
-    const config = await getVerifyConfig(message.guild.id);
-    if (!config.linkGuard || !config.roleId) return false;
-    if (message.member.roles.cache.has(config.roleId)) return false;
-    if (message.member.permissions.has(PermissionFlagsBits.ManageMessages)) return false;
-
-    await message.delete().catch(() => {});
-
-    const notice = await message.channel
-      .send({
-        content: `${message.author}, you need to verify before you can post links. Head to the verify channel first.`,
-        allowedMentions: { users: [message.author.id] },
-      })
-      .catch(() => null);
-    if (notice) setTimeout(() => notice.delete().catch(() => {}), 10000);
-
-    const minutes = config.linkGuardTimeoutMinutes ?? 0;
-    if (minutes > 0 && message.member.moderatable) {
-      await message.member.timeout(minutes * 60 * 1000, 'Link guard: unverified member posted a link').catch(() => {});
-    }
-
-    await logModerationAction({
-      client: message.client,
-      guild: message.guild,
-      event: {
-        action: 'Messages Purged',
-        target: describeUser(message.author),
-        executor: describeUser(message.client.user),
-        reason: 'Link guard removed a link from an unverified member',
-        duration: minutes > 0 ? `${minutes} minute timeout` : undefined,
-        metadata: { userId: message.author.id, moderatorId: message.client.user.id },
-      },
-    });
-    return true;
-  } catch (error) {
-    logger.error('Error in link guard:', error);
-    return false;
-  }
-}
 
 async function handlePrefixCommand(message, client) {
   try {

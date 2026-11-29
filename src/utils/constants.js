@@ -35,9 +35,6 @@ export const DEFAULT_GUILD_CONFIG = {
         channels: { audit: null, applications: null, reports: null },
         ignore: { users: [], channels: [] },
         enabledEvents: {},
-    },
-    verification: {
-        enabled: false
     }
 };
 
