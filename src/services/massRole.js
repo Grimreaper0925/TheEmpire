@@ -70,20 +70,32 @@ export function plan(targets, roles, mode) {
   return { changes, alreadyDone };
 }
 
-/** Apply the changes one member at a time (discord.js queues around rate limits). */
+/** Apply the changes with a few requests in flight at once (discord.js still queues around Discord's rate limits). */
+export const CONCURRENCY = 5;
+
 export async function apply(changes, mode, reason, onProgress, shouldStop = () => false) {
   let done = 0;
+  let finished = 0;
+  let next = 0;
   const failed = [];
-  for (const { member, roles } of changes) {
-    if (shouldStop()) break;
-    try {
-      if (mode === 'add') await member.roles.add(roles, reason);
-      else await member.roles.remove(roles, reason);
-      done++;
-    } catch (error) {
-      failed.push({ id: member.id, tag: member.user?.tag || member.id, error: error.message });
+
+  async function worker() {
+    while (!shouldStop()) {
+      const index = next++;
+      if (index >= changes.length) return;
+      const { member, roles } = changes[index];
+      try {
+        if (mode === 'add') await member.roles.add(roles, reason);
+        else await member.roles.remove(roles, reason);
+        done++;
+      } catch (error) {
+        failed.push({ id: member.id, tag: member.user?.tag || member.id, error: error.message });
+      }
+      finished++;
+      if (finished % 10 === 0) await onProgress?.(finished, changes.length);
     }
-    if ((done + failed.length) % 10 === 0) await onProgress?.(done + failed.length, changes.length);
   }
-  return { done, failed, stopped: done + failed.length < changes.length };
+
+  await Promise.all(Array.from({ length: Math.min(CONCURRENCY, changes.length) }, worker));
+  return { done, failed, stopped: finished < changes.length };
 }

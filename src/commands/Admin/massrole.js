@@ -63,7 +63,7 @@ function confirmView(state, summary) {
     description: [
       `I will **${verb}** ${state.roleIds.map((id) => `<@&${id}>`).join(' ')} ${state.mode === 'add' ? 'to' : 'from'} **${summary.changes.length}** member${summary.changes.length === 1 ? '' : 's'}.`,
       summary.alreadyDone ? `${summary.alreadyDone} already ${state.mode === 'add' ? 'have' : 'do not have'} the role${state.roleIds.length > 1 ? 's' : ''} and will be skipped.` : '',
-      summary.changes.length > 50 ? `This will take roughly ${Math.ceil(summary.changes.length / 60)} minute(s). Keep this window open.` : '',
+      summary.changes.length > 50 ? `This will take roughly ${Math.ceil(summary.changes.length / 150)} minute(s). Keep this window open.` : '',
     ].filter(Boolean).join('\n'),
   });
   return {
