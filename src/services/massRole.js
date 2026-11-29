@@ -1,12 +1,13 @@
 import { PermissionFlagsBits } from 'discord.js';
 
 export const MAX_ROLES = 5;
-export const AUDIENCES = ['selected', 'everyone', 'humans', 'bots'];
+export const AUDIENCES = ['selected', 'everyone', 'humans', 'bots', 'noroles'];
 export const AUDIENCE_LABELS = {
   selected: 'Only the members I pick',
   everyone: 'Everyone (humans and bots)',
   humans: 'All humans (no bots)',
   bots: 'All bots only',
+  noroles: 'Humans with no roles yet',
 };
 
 export const running = new Set(); // guild ids with a run in progress
@@ -55,6 +56,7 @@ export async function resolveTargets(guild, audience, pickedIds) {
   const list = [...all.values()];
   if (audience === 'humans') return list.filter((m) => !m.user.bot);
   if (audience === 'bots') return list.filter((m) => m.user.bot);
+  if (audience === 'noroles') return list.filter((m) => !m.user.bot && m.roles.cache.size <= 1); // only @everyone
   return list;
 }
 
